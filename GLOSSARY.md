@@ -7,3 +7,6 @@ A post’s featured image as rendered by the theme’s shared thumbnail template
 
 **Magazine cover**:
 The current Chester County Life issue’s cover image, published on the homepage as an Image block marked `front_cover`.
+
+**Homepage edition layout**:
+The static homepage presentation that uses the saved Magazine cover and publishing tags to show the issue link, current-edition cards, and recent-edition list.
