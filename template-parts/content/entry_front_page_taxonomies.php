@@ -18,22 +18,17 @@ $taxonomies = wp_list_filter(
 <div class="entry-taxonomies">
 	<?php
 
+	$class            = '';
+	$list             = '';
+	$placeholder_text = '';
+
 	// Get only the categories.
-
-	$category = get_the_category_list( esc_html( $separator ), '', $post->ID );
-
-	foreach ( $taxonomies as $category) {
-
-		$separator = _x( ', ', 'list item separator', 'wp-rig');
-
-		switch ( $category->name ) {
-			case 'category':
-				$class            = 'category-links term-links';
-				$list             = get_the_category_list( esc_html( $separator ), '', $post->ID );
-				/* translators: %s: list of taxonomy terms */
-				$placeholder_text = __( '%s', 'wp-rig' );
-				break;
-		}
+	if ( isset( $taxonomies['category'] ) ) {
+		$separator        = _x( ', ', 'list item separator', 'wp-rig' );
+		$class            = 'category-links term-links';
+		$list             = get_the_category_list( esc_html( $separator ), '', $post->ID );
+		/* translators: %s: list of taxonomy terms. */
+		$placeholder_text = __( '%s', 'wp-rig' ); // phpcs:ignore WordPress.WP.I18n.NoEmptyStrings -- Preserve the existing translatable category format.
 	}
 
 	?>
@@ -41,7 +36,7 @@ $taxonomies = wp_list_filter(
 		<?php
 		printf(
 			esc_html( $placeholder_text ),
-			$list // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			$list // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress builds and escapes the category list.
 		);
 		?>
 
