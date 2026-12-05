@@ -20,13 +20,27 @@ use WP_Rig\WP_Rig\Tests\Framework\Integration_Test_Case;
 class Front_Page_Magazine_Cover_Tests extends Integration_Test_Case {
 
 	/**
-	 * The first marked Image supplies the edition only if its primary image has a usable link.
+	 * WordPress includes the header once, so check it before the remaining template loads.
 	 */
-	public function test_static_homepage_uses_the_primary_image_link() {
+	public function test_selected_front_page_template() {
 		if ( ! function_exists( 'do_blocks' ) ) {
 			$this->markTestSkipped( 'WordPress does not have a block renderer.' );
 		}
 
+		$this->assert_static_homepage_uses_the_primary_image_link();
+		$this->assert_posts_index_homepage_keeps_the_original_columns();
+
+		if ( class_exists( WP_HTML_Tag_Processor::class ) ) {
+			$this->assert_layout_only_replaces_columns_for_the_queried_page();
+			$this->assert_edition_sections_render_their_tagged_articles();
+			$this->assert_exception_releases_only_the_layout_callbacks();
+		}
+	}
+
+	/**
+	 * The first marked Image supplies the edition only if its primary image has a usable link.
+	 */
+	private function assert_static_homepage_uses_the_primary_image_link() {
 		register_post_type( 'dearpdf' );
 		self::factory()->post->create(
 			array(
@@ -141,11 +155,7 @@ class Front_Page_Magazine_Cover_Tests extends Integration_Test_Case {
 	/**
 	 * Exceptions leave unrelated callbacks and enqueued styles in WordPress.
 	 */
-	public function test_exception_releases_only_the_layout_callbacks() {
-		if ( ! class_exists( WP_HTML_Tag_Processor::class ) ) {
-			$this->markTestSkipped( 'WordPress does not have an HTML Tag Processor.' );
-		}
-
+	private function assert_exception_releases_only_the_layout_callbacks() {
 		$columns = $this->linked_cover_columns();
 		$this->visit_static_homepage( $columns );
 		$other_body = static function ( $classes ) {
@@ -195,11 +205,7 @@ class Front_Page_Magazine_Cover_Tests extends Integration_Test_Case {
 	/**
 	 * The layout ignores marked Columns rendered for a post outside the main query.
 	 */
-	public function test_layout_only_replaces_columns_for_the_queried_page() {
-		if ( ! class_exists( WP_HTML_Tag_Processor::class ) ) {
-			$this->markTestSkipped( 'WordPress does not have an HTML Tag Processor.' );
-		}
-
+	private function assert_layout_only_replaces_columns_for_the_queried_page() {
 		$columns = $this->linked_cover_columns();
 		$post_id = self::factory()->post->create();
 		$this->visit_static_homepage( $columns );
@@ -225,16 +231,14 @@ class Front_Page_Magazine_Cover_Tests extends Integration_Test_Case {
 	/**
 	 * The same selected template preserves the loop and Columns on a posts-index homepage.
 	 */
-	public function test_posts_index_homepage_keeps_the_original_columns() {
-		if ( ! function_exists( 'do_blocks' ) ) {
-			$this->markTestSkipped( 'WordPress does not have a block renderer.' );
-		}
-
-		$columns = $this->linked_cover_columns();
-		self::factory()->post->create(
+	private function assert_posts_index_homepage_keeps_the_original_columns() {
+		$columns  = $this->linked_cover_columns();
+		$category = self::factory()->category->create( array( 'name' => 'Local Food' ) );
+		$post_id  = self::factory()->post->create(
 			array(
 				'post_title'     => 'Posts index fixture',
 				'post_content'   => $columns,
+				'post_category'  => array( $category ),
 				'comment_status' => 'closed',
 			)
 		);
@@ -248,24 +252,27 @@ class Front_Page_Magazine_Cover_Tests extends Integration_Test_Case {
 			$this->assertNotContains( 'ccl-home-layout', get_body_class() );
 			$this->assert_no_layout_asset_lookup();
 		};
+		$format_categories = static function ( $translation, $text, $domain ) {
+			return '%s' === $text && 'wp-rig' === $domain ? 'Filed under %s' : $translation;
+		};
 		add_action( 'get_header', $inspect_header );
+		add_filter( 'gettext', $format_categories, 10, 3 );
 		try {
 			$xpath = $this->render_template( $template );
 		} finally {
 			remove_action( 'get_header', $inspect_header );
+			remove_filter( 'gettext', $format_categories, 10 );
 		}
 		$this->assertSame( 1, $xpath->query( '//main//div[@id="fixture-cover"]//a[img]' )->length );
 		$this->assertSame( 0, $xpath->query( '//main//div[@class="ccl-edition-layout"]' )->length );
+		$category_label = $xpath->evaluate( 'string(//article[@id="post-' . $post_id . '"]//span[@class="category-links term-links"])' );
+		$this->assertSame( 'Filed under Local Food', trim( $category_label ) );
 	}
 
 	/**
 	 * Each edition section selects, orders and renders its own published articles.
 	 */
-	public function test_edition_sections_render_their_tagged_articles() {
-		if ( ! class_exists( WP_HTML_Tag_Processor::class ) ) {
-			$this->markTestSkipped( 'WordPress does not have an HTML Tag Processor.' );
-		}
-
+	private function assert_edition_sections_render_their_tagged_articles() {
 		$tags = array(
 			82 => self::factory()->tag->create( array( 'name' => 'Current fixture edition' ) ),
 			71 => self::factory()->tag->create( array( 'name' => 'Recent fixture editions' ) ),
