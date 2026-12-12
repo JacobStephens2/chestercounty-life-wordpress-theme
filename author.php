@@ -23,22 +23,7 @@ wp_rig()->print_styles( 'wp-rig-content', 'wp-rig-category' );
     		max-height: 100% !important;
 		}
 		</style>
-		<?php
-		if ( have_posts() ) {
-
-			get_template_part( 'template-parts/content/page_header' );
-
-			while ( have_posts() ) {
-				the_post();
-
-				get_template_part( 'template-parts/content/entry_category', get_post_type() );
-			}
-
-			get_template_part( 'template-parts/content/pagination' );
-		} else {
-			get_template_part( 'template-parts/content/error' );
-		}
-		?>
+		<?php Main_Loop::render( 'template-parts/content/entry_category', true ); ?>
 	</main><!-- #primary -->
 <?php
 get_sidebar();

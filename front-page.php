@@ -18,30 +18,7 @@ Homepage_Edition_Layout::render(
 		?>
 			<main id="primary" class="site-main">
 
-				<?php
-
-				// Get block editor content.
-
-				if ( have_posts() ) {
-
-					while ( have_posts() ) {
-						the_post();
-						get_template_part( 'template-parts/content/entry_front_page', get_post_type() );
-					}
-
-					if ( ! is_singular() ) {
-						get_template_part( 'template-parts/content/pagination' );
-					}
-				} else {
-					get_template_part( 'template-parts/content/error' );
-				}
-
-				// Paginate.
-
-				get_template_part( 'template-parts/content/pagination' );
-
-				?>
-
+				<?php Main_Loop::render( 'template-parts/content/entry_front_page' ); ?>
 
 			</main><!-- #primary -->
 		<?php

@@ -7,8 +7,6 @@
 
 namespace WP_Rig\WP_Rig\Tests\Integration;
 
-use DOMDocument;
-use DOMXPath;
 use RuntimeException;
 use WP_HTML_Tag_Processor;
 use WP_Query;
@@ -418,27 +416,6 @@ class Front_Page_Magazine_Cover_Tests extends Integration_Test_Case {
 		$this->go_to( $urls['front'] );
 		$this->assertTrue( is_front_page() && is_page() );
 		return $urls['front'];
-	}
-
-	/**
-	 * Loads the selected WordPress template, allowing repeat renders in one process.
-	 *
-	 * @param string $template Template path.
-	 * @return DOMXPath Rendered document.
-	 */
-	private function render_template( string $template ) : DOMXPath {
-		ob_start();
-		try {
-			load_template( $template, false );
-			$markup = ob_get_contents();
-		} finally {
-			ob_end_clean();
-		}
-
-		$document = new DOMDocument();
-		// Repeat renders omit the header's charset, so tell the HTML parser the encoding.
-		$document->loadHTML( '<?xml encoding="UTF-8"?>' . $markup, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
-		return new DOMXPath( $document );
 	}
 
 	/**

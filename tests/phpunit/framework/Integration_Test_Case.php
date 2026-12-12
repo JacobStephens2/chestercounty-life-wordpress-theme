@@ -7,6 +7,8 @@
 
 namespace WP_Rig\WP_Rig\Tests\Framework;
 
+use DOMDocument;
+use DOMXPath;
 use WP_UnitTestCase;
 
 /**
@@ -30,6 +32,27 @@ class Integration_Test_Case extends WP_UnitTestCase {
 			'front' => get_permalink( $front_id ),
 			'posts' => get_permalink( $posts_id ),
 		);
+	}
+
+	/**
+	 * Loads the selected WordPress template, allowing repeat renders in one process.
+	 *
+	 * @param string $template Template path.
+	 * @return DOMXPath Rendered document.
+	 */
+	protected function render_template( string $template ) : DOMXPath {
+		ob_start();
+		try {
+			load_template( $template, false );
+			$markup = ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+
+		$document = new DOMDocument();
+		// Repeat renders omit the header's charset, so tell the HTML parser the encoding.
+		$document->loadHTML( '<?xml encoding="UTF-8"?>' . $markup, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+		return new DOMXPath( $document );
 	}
 
 	/**
