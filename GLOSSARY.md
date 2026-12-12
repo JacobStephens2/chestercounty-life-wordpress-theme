@@ -10,3 +10,6 @@ The current Chester County Life issue’s cover image, published on the homepage
 
 **Homepage edition layout**:
 The static homepage presentation that uses the saved Magazine cover and publishing tags to show the issue link, current-edition cards, and recent-edition list.
+
+**WordPress main loop**:
+The theme’s rendering of the posts in the request’s main WordPress query, including its empty state and posts pagination.

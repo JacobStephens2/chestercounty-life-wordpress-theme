@@ -20,24 +20,7 @@ wp_rig()->print_styles( 'wp-rig-content', 'wp-rig-past-issues' );
 
 ?>
 	<main id="primary" class="site-main">
-		<?php
-
-		if ( have_posts() ) {
-
-			get_template_part( 'template-parts/content/page_header' );
-
-			while ( have_posts() ) {
-				the_post();
-				get_template_part( 'template-parts/content/entry_no_header', get_post_type() );
-			}
-
-			if ( ! is_singular() ) {
-				get_template_part( 'template-parts/content/pagination' );
-			}
-		} else {
-			get_template_part( 'template-parts/content/error' );
-		}
-		?>
+		<?php Main_Loop::render( 'template-parts/content/entry_no_header', true ); ?>
 	</main><!-- #primary -->
 <?php
 get_sidebar();

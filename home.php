@@ -25,22 +25,7 @@ wp_rig()->print_styles( 'wp-rig-content', 'wp-rig-home', 'wp-rig-featured-articl
 
 	<h2 class="title-line">FEATURED ARTICLES</h2>
 
-	<?php
-
-if ( have_posts() ) {
-
-	while ( have_posts() ) {
-		the_post();
-		get_template_part( 'template-parts/content/entry_home', get_post_type() );
-	}
-
-	if ( ! is_singular() ) {
-		get_template_part( 'template-parts/content/pagination' );
-	}
-} else {
-	get_template_part( 'template-parts/content/error' );
-}
-?>
+	<?php Main_Loop::render( 'template-parts/content/entry_home' ); ?>
 	</main><!-- #primary -->
 <?php
 get_sidebar();
