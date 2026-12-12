@@ -23,6 +23,13 @@ class Main_Loop_Tests extends Integration_Test_Case {
 	const POSTS_PAGINATION = '//main[@id="primary"]/nav[contains(concat(" ", normalize-space(@class), " "), " pagination ")]';
 
 	/**
+	 * WordPress action fired when loading the posts pagination part.
+	 *
+	 * @var string
+	 */
+	const POSTS_PAGINATION_HOOK = 'get_template_part_template-parts/content/pagination';
+
+	/**
 	 * The latest-posts front page shows one set of links after the entries.
 	 */
 	public function test_latest_posts_front_page_paginates_once() {
@@ -33,19 +40,9 @@ class Main_Loop_Tests extends Integration_Test_Case {
 
 		$template = get_front_page_template();
 		$this->assertSame( TESTS_THEME_DIR . '/front-page.php', $template );
-		$names   = array();
-		$observe = static function ( $slug, $name ) use ( &$names ) {
-			$names[] = $name;
-		};
-		add_action( 'get_template_part_template-parts/content/entry_front_page', $observe, 10, 2 );
-		try {
-			$xpath = $this->render_template( $template );
-		} finally {
-			remove_action( 'get_template_part_template-parts/content/entry_front_page', $observe, 10 );
-		}
+		$xpath = $this->render_template_with_entry_names( $template, 'template-parts/content/entry_front_page', array( 'post', 'post' ) );
 
 		$this->assert_entry_order( $xpath, array( $newest, $middle ) );
-		$this->assertSame( array( 'post', 'post' ), $names );
 		$this->assertSame( 'Newest fixture post', trim( $xpath->evaluate( 'string(//main/article[1]//h2)' ) ) );
 		$this->assertSame( 'Fixture article content.', trim( $xpath->evaluate( 'string(//main/article[1]/div[@class="entry-content"])' ) ) );
 		$this->assert_posts_pagination( $xpath, array( 'paged' => '2' ) );
@@ -141,7 +138,7 @@ class Main_Loop_Tests extends Integration_Test_Case {
 
 		$template = get_home_template();
 		$this->assertSame( TESTS_THEME_DIR . '/home.php', $template );
-		$pagination_calls = did_action( 'get_template_part_template-parts/content/pagination' );
+		$pagination_calls = did_action( self::POSTS_PAGINATION_HOOK );
 		$xpath            = $this->render_template( $template );
 
 		$this->assert_empty_query( $xpath, 'Nothing Found' );
@@ -158,7 +155,7 @@ class Main_Loop_Tests extends Integration_Test_Case {
 
 		$template = get_category_template();
 		$this->assertSame( TESTS_THEME_DIR . '/category.php', $template );
-		$pagination_calls = did_action( 'get_template_part_template-parts/content/pagination' );
+		$pagination_calls = did_action( self::POSTS_PAGINATION_HOOK );
 		$xpath            = $this->render_template( $template );
 
 		$this->assert_empty_query( $xpath, 'Quiet places' );
@@ -181,13 +178,39 @@ class Main_Loop_Tests extends Integration_Test_Case {
 
 		$template = get_page_template();
 		$this->assertSame( TESTS_THEME_DIR . '/page-about.php', $template );
-		$pagination_calls = did_action( 'get_template_part_template-parts/content/pagination' );
-		$xpath            = $this->render_template( $template );
+		$pagination_calls = did_action( self::POSTS_PAGINATION_HOOK );
+		$xpath            = $this->render_template_with_entry_names( $template, 'template-parts/content/entry_no_header', array( 'page' ) );
 
 		$this->assert_entry_order( $xpath, array( $page_id ) );
 		$this->assertSame( 'First part of the About page.', trim( $xpath->evaluate( 'string(//main/article/div[@class="entry-content"]/p)' ) ) );
 		$this->assertSame( add_query_arg( 'page', 2, get_permalink( $page_id ) ), $xpath->evaluate( 'string(//main/article/div[@class="entry-content"]/div[@class="page-links"]/a/@href)' ) );
 		$this->assert_no_posts_pagination( $xpath, $pagination_calls );
+	}
+
+	/**
+	 * Renders a template and checks the names WordPress receives for its entry part.
+	 *
+	 * @param string   $template       Template path.
+	 * @param string   $entry_part     Template-part slug for entries.
+	 * @param string[] $expected_names Post type names in render order.
+	 * @return DOMXPath Rendered document.
+	 */
+	private function render_template_with_entry_names( string $template, string $entry_part, array $expected_names ) : DOMXPath {
+		$names   = array();
+		$hook    = 'get_template_part_' . $entry_part;
+		$observe = static function ( $slug, $name ) use ( &$names ) {
+			$names[] = $name;
+		};
+
+		add_action( $hook, $observe, 10, 2 );
+		try {
+			$xpath = $this->render_template( $template );
+		} finally {
+			remove_action( $hook, $observe, 10 );
+		}
+
+		$this->assertSame( $expected_names, $names );
+		return $xpath;
 	}
 
 	/**
@@ -266,6 +289,6 @@ class Main_Loop_Tests extends Integration_Test_Case {
 	 */
 	private function assert_no_posts_pagination( DOMXPath $xpath, int $pagination_calls ) {
 		$this->assertSame( 0, $xpath->query( self::POSTS_PAGINATION )->length );
-		$this->assertSame( $pagination_calls, did_action( 'get_template_part_template-parts/content/pagination' ) );
+		$this->assertSame( $pagination_calls, did_action( self::POSTS_PAGINATION_HOOK ) );
 	}
 }

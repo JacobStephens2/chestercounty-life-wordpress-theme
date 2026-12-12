@@ -97,4 +97,31 @@ class Theme_Support_Tests extends Integration_Test_Case {
 			$html5_support[0]
 		);
 	}
+
+	/**
+	 * Falling back to a parent asset only resolves the parent theme URL.
+	 */
+	public function test_theme_file_uri_uses_only_the_parent_url_on_fallback() {
+		$parent_url      = get_template_directory_uri();
+		$child_directory = static function () {
+			return TESTS_THEME_DIR . '/missing-child-theme';
+		};
+		$stylesheet_uri_calls = 0;
+		$observe_uri          = static function ( $uri ) use ( &$stylesheet_uri_calls ) {
+			++$stylesheet_uri_calls;
+			return $uri;
+		};
+
+		add_filter( 'stylesheet_directory', $child_directory );
+		add_filter( 'stylesheet_directory_uri', $observe_uri );
+		try {
+			$url = get_theme_file_uri( 'style.css' );
+		} finally {
+			remove_filter( 'stylesheet_directory_uri', $observe_uri );
+			remove_filter( 'stylesheet_directory', $child_directory );
+		}
+
+		$this->assertSame( $parent_url . '/style.css', $url );
+		$this->assertSame( 0, $stylesheet_uri_calls );
+	}
 }

@@ -27,15 +27,15 @@ if ( ! function_exists( 'get_theme_file_uri' ) ) {
 	 * @return string Theme asset URL.
 	 */
 	function get_theme_file_uri( $file = '' ) {
-		$file = ltrim( $file, '/' );
-		$url  = get_stylesheet_directory_uri();
+		$file           = ltrim( $file, '/' );
+		$stylesheet_dir = get_stylesheet_directory();
 
-		if ( ! empty( $file ) ) {
-			$stylesheet_dir = get_stylesheet_directory();
-			if ( get_template_directory() === $stylesheet_dir || ! file_exists( $stylesheet_dir . '/' . $file ) ) {
-				$url = get_template_directory_uri();
-			}
-			$url .= '/' . $file;
+		if ( empty( $file ) ) {
+			$url = get_stylesheet_directory_uri();
+		} elseif ( get_template_directory() !== $stylesheet_dir && file_exists( $stylesheet_dir . '/' . $file ) ) {
+			$url = get_stylesheet_directory_uri() . '/' . $file;
+		} else {
+			$url = get_template_directory_uri() . '/' . $file;
 		}
 
 		return apply_filters( 'theme_file_uri', $url, $file );
@@ -50,11 +50,11 @@ if ( ! function_exists( 'get_theme_file_path' ) ) {
 	 * @return string Filesystem path to the theme asset.
 	 */
 	function get_theme_file_path( $file = '' ) {
-		$file = ltrim( $file, '/' );
-		$path = get_stylesheet_directory();
+		$file         = ltrim( $file, '/' );
+		$path         = get_stylesheet_directory();
+		$template_dir = get_template_directory();
 
 		if ( ! empty( $file ) ) {
-			$template_dir = get_template_directory();
 			if ( $template_dir === $path || ! file_exists( $path . '/' . $file ) ) {
 				$path = $template_dir;
 			}

@@ -14,6 +14,8 @@
 
 namespace WP_Rig\WP_Rig;
 
+use WP_Query;
+
 get_header();
 
 wp_rig()->print_styles( 'wp-rig-content', 'wp-rig-home', 'wp-rig-featured-articles' );
