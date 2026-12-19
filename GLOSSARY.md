@@ -13,3 +13,6 @@ The static homepage presentation that uses the saved Magazine cover and publishi
 
 **WordPress main loop**:
 The theme’s rendering of the posts in the request’s main WordPress query, including its empty state and posts pagination.
+
+**Singular entry navigation and comments**:
+The navigation and comments area the theme can render after an entry on a matching singular WordPress request.
