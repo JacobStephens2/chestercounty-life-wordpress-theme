@@ -29,15 +29,15 @@ final class Singular_Entry_Navigation_And_Comments {
 	/**
 	 * Renders navigation followed by eligible comments for the current entry.
 	 *
-	 * @param bool $is_attachment Whether the entry uses image navigation.
+	 * @param bool $use_image_navigation Whether the entry uses image navigation.
 	 */
-	private static function render( bool $is_attachment ) {
+	private static function render( bool $use_image_navigation ) {
 		$post_type = get_post_type();
 		if ( ! $post_type || ! is_singular( $post_type ) ) {
 			return;
 		}
 
-		if ( $is_attachment ) {
+		if ( $use_image_navigation ) {
 			self::render_image_navigation();
 		} elseif ( 'post' === $post_type || get_post_type_object( $post_type )->has_archive ) {
 			the_post_navigation(
@@ -57,7 +57,8 @@ final class Singular_Entry_Navigation_And_Comments {
 	 * Renders the available sibling image links when the attachment has a parent.
 	 */
 	private static function render_image_navigation() {
-		if ( ! wp_get_post_parent_id( get_the_ID() ) ) {
+		$attachment = get_post();
+		if ( empty( $attachment->post_parent ) ) {
 			return;
 		}
 

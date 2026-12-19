@@ -31,6 +31,17 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 	const COMMENTS = '//*[@id="comments"]';
 
 	/**
+	 * Fixture translations for the theme's navigation labels.
+	 *
+	 * @var string[]
+	 */
+	const NAVIGATION_LABELS = array(
+		'Previous:'       => 'Earlier entry:',
+		'Next:'           => 'Later entry:',
+		'Post navigation' => 'Image navigation fixture',
+	);
+
+	/**
 	 * A single post shows both adjacent posts before the comments area.
 	 */
 	public function test_single_post_shows_adjacent_posts_before_comments() {
@@ -117,42 +128,6 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 	}
 
 	/**
-	 * A populated archive keeps posts pagination and skips the singular area.
-	 */
-	public function test_category_archive_only_shows_posts_pagination() {
-		update_option( 'posts_per_page', 1 );
-		$category = self::factory()->category->create();
-		$args     = array(
-			'post_category'  => array( $category ),
-			'comment_status' => 'open',
-		);
-		$this->create_dated_post( 1, $args );
-		$newest = $this->create_dated_post( 2, $args );
-		$url    = get_category_link( $category );
-		$this->go_to( $url );
-
-		$template = get_category_template();
-		$this->assertSame( TESTS_THEME_DIR . '/category.php', $template );
-		$xpath = $this->render_template( $template );
-
-		$pagination = '//main/nav[contains(concat(" ", normalize-space(@class), " "), " pagination ")]';
-		$this->assertSame( 1, $xpath->query( $pagination )->length );
-		$this->assertSame( 1, $xpath->query( $pagination . "[preceding-sibling::article[@id='post-$newest']]" )->length );
-		$link = $xpath->evaluate( 'string(' . $pagination . '//a[normalize-space(.)="2"]/@href)' );
-		list( $base_url, $query ) = array_pad( explode( '?', $link, 2 ), 2, '' );
-		parse_str( $query, $terms );
-		$this->assertSame( home_url( '/' ), $base_url );
-		$this->assertEquals(
-			array(
-				'cat'   => (string) $category,
-				'paged' => '2',
-			),
-			$terms
-		);
-		$this->assertSame( 0, $xpath->query( self::NAVIGATION . ' | ' . self::COMMENTS )->length );
-	}
-
-	/**
 	 * An archived post type can show navigation without supporting comments.
 	 */
 	public function test_custom_post_type_with_archive_and_without_comment_support() {
@@ -215,16 +190,7 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 		$current  = $this->create_attachment( $parent );
 		$next     = $this->create_attachment( $parent );
 
-		$translate_label = static function ( $translation, $text, $domain ) {
-			return 'wp-rig' === $domain && 'Post navigation' === $text ? 'Image navigation fixture' : $translation;
-		};
-		add_filter( 'gettext', $translate_label, 10, 3 );
-		try {
-			$xpath = $this->render_single( get_attachment_link( $current ) );
-		} finally {
-			remove_filter( 'gettext', $translate_label, 10 );
-		}
-
+		$xpath = $this->render_single( get_attachment_link( $current ) );
 		$this->assert_navigation(
 			$xpath,
 			$current,
@@ -233,7 +199,7 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 				'next'     => get_attachment_link( $next ),
 			)
 		);
-		$this->assertSame( 'Image navigation fixture', $xpath->evaluate( 'string(' . self::NAVIGATION . '/h2)' ) );
+		$this->assertSame( self::NAVIGATION_LABELS['Post navigation'], $xpath->evaluate( 'string(' . self::NAVIGATION . '/h2)' ) );
 		$this->assert_comments_after( $xpath, self::NAVIGATION );
 
 		$xpath = $this->render_single( get_attachment_link( $previous ) );
@@ -258,6 +224,32 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 	}
 
 	/**
+	 * Attachment navigation follows the current Loop entry's parent.
+	 */
+	public function test_attachment_uses_the_current_loop_parent() {
+		$parent     = $this->create_dated_post( 1 );
+		$attachment = $this->create_attachment( $parent );
+		$this->create_attachment( $parent );
+		$this->create_attachment( 0 );
+		$this->create_attachment( 0 );
+
+		$clear_parent = static function ( $post ) use ( $attachment ) {
+			if ( $attachment === (int) $post->ID ) {
+				$post->post_parent = 0;
+			}
+		};
+		add_action( 'the_post', $clear_parent );
+		try {
+			$xpath = $this->render_single( get_attachment_link( $attachment ) );
+		} finally {
+			remove_action( 'the_post', $clear_parent );
+		}
+
+		$this->assertSame( 0, $xpath->query( self::NAVIGATION )->length );
+		$this->assert_comments_after( $xpath, "//article[@id='post-$attachment']" );
+	}
+
+	/**
 	 * Loads the single-post template for a new request.
 	 *
 	 * @param string $url Entry URL.
@@ -267,11 +259,23 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 		$this->go_to( $url );
 		$template = get_single_template();
 		$this->assertSame( TESTS_THEME_DIR . '/single.php', $template );
-		return $this->render_template( $template );
+
+		$translate_label = static function ( $translation, $text, $domain ) {
+			if ( 'wp-rig' === $domain && isset( self::NAVIGATION_LABELS[ $text ] ) ) {
+				return self::NAVIGATION_LABELS[ $text ];
+			}
+			return $translation;
+		};
+		add_filter( 'gettext', $translate_label, 10, 3 );
+		try {
+			return $this->render_template( $template );
+		} finally {
+			remove_filter( 'gettext', $translate_label, 10 );
+		}
 	}
 
 	/**
-	 * Creates a published entry at a known date for navigation or pagination.
+	 * Creates a published entry at a known date for navigation.
 	 *
 	 * @param int   $day  Day of the fixture month.
 	 * @param array $args Additional post fields.
@@ -330,7 +334,8 @@ class Singular_Entry_Navigation_Tests extends Integration_Test_Case {
 			}
 			$this->assertSame( 1, $xpath->query( $side )->length );
 			$this->assertSame( $links[ $direction ], $xpath->evaluate( "string($side//a/@href)" ) );
-			$this->assertSame( ucfirst( $direction ) . ':', $xpath->evaluate( "string($side//div[@class='post-navigation-sub']/span)" ) );
+			$label = self::NAVIGATION_LABELS[ ucfirst( $direction ) . ':' ];
+			$this->assertSame( $label, $xpath->evaluate( "string($side//div[@class='post-navigation-sub']/span)" ) );
 		}
 	}
 

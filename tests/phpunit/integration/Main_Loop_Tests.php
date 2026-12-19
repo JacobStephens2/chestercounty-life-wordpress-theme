@@ -49,9 +49,10 @@ class Main_Loop_Tests extends Integration_Test_Case {
 	}
 
 	/**
-	 * A category heading leads the category entries and their pagination.
+	 * A category heading leads the entries and their posts pagination.
 	 */
 	public function test_category_archive_keeps_its_heading_before_the_entries() {
+		update_option( 'default_comment_status', 'open' );
 		update_option( 'posts_per_page', 2 );
 		$posts       = $this->create_ordered_posts();
 		$category_id = self::factory()->category->create( array( 'name' => 'Local history' ) );
@@ -74,6 +75,7 @@ class Main_Loop_Tests extends Integration_Test_Case {
 				'cat'   => (string) $category_id,
 			)
 		);
+		$this->assertSame( 0, $xpath->query( '//main/nav[contains(concat(" ", normalize-space(@class), " "), " post-navigation ")] | //main//*[@id="comments"]' )->length );
 	}
 
 	/**
