@@ -30,11 +30,13 @@ export function serve( done ) {
 	// bail early if not serving via BrowserSync
 	if ( ! config.dev.browserSync.live ) {
 		done();
+		return;
 	}
 
 	const serverConfig = {
 		proxy: config.dev.browserSync.proxyURL,
 		port: config.dev.browserSync.bypassPort,
+		listen: '127.0.0.1',
 		liveReload: true,
 		https: false,
 	};
