@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Share article rendering across nine Entry template parts while keeping child-theme overrides for each entry and its individual parts.
 - Add the approved homepage layout using the editable issue cover, flipbook link, and edition article tags.
 - Use the same Magazine cover recognition on both homepage rendering paths and keep caption-only links in their captions.
 
