@@ -42,13 +42,19 @@ if ( post_type_supports( $post_type_obj->name, 'author' ) ) {
 
 $parent_string = '';
 
-// Show parent post only if available and if the post type is 'attachment'.
+// Show the parent only for an attachment whose parent is published or readable.
 if ( ! empty( $post->post_parent ) && 'attachment' === get_post_type() ) {
-	$parent_string = sprintf(
-		'<a href="%1$s">%2$s</a>',
-		esc_url( get_permalink( $post->post_parent ) ),
-		esc_html( get_the_title( $post->post_parent ) )
-	);
+	$parent_post = get_post( $post->post_parent );
+	if (
+		$parent_post
+		&& ( 'publish' === $parent_post->post_status || current_user_can( 'read_post', $parent_post->ID ) )
+	) {
+		$parent_string = sprintf(
+			'<a href="%1$s">%2$s</a>',
+			esc_url( get_permalink( $post->post_parent ) ),
+			esc_html( get_the_title( $post->post_parent ) )
+		);
+	}
 }
 
 ?>
