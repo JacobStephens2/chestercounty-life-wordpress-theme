@@ -17,5 +17,8 @@ The theme’s rendering of the posts in the request’s main WordPress query, in
 **Entry**:
 The article the theme renders for the current WordPress Loop item, including the header, body and footer chosen by its template part. **Singular entry navigation and comments** can follow the article.
 
+**Entry metadata**:
+The byline and attachment parent link the theme can show in an Entry header for the current WordPress Loop item.
+
 **Singular entry navigation and comments**:
 The navigation and comments area the theme can render after an entry on a matching singular WordPress request.
