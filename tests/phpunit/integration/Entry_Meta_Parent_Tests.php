@@ -25,6 +25,56 @@ class Entry_Meta_Parent_Tests extends Integration_Test_Case {
 	const PARENT_TITLE = 'Sealed orchard notes';
 
 	/**
+	 * Loop globals changed by request navigation, the_post() and setup_postdata().
+	 *
+	 * @var string[]
+	 */
+	const LOOP_GLOBALS = array(
+		'wp_query',
+		'wp_the_query',
+		'posts',
+		'post',
+		'id',
+		'authordata',
+		'currentday',
+		'currentmonth',
+		'page',
+		'pages',
+		'multipage',
+		'more',
+		'numpages',
+		'single',
+	);
+
+	/**
+	 * Loop state before each case, including any main query already in progress.
+	 *
+	 * @var array
+	 */
+	private $loop_state;
+
+	/**
+	 * Saves the Loop before selecting test fixtures.
+	 */
+	public function setUp() {
+		parent::setUp();
+		$this->loop_state = array_intersect_key( $GLOBALS, array_flip( self::LOOP_GLOBALS ) );
+	}
+
+	/**
+	 * Restores post data even when there was no main post for wp_reset_postdata().
+	 */
+	public function tearDown() {
+		parent::tearDown();
+		foreach ( self::LOOP_GLOBALS as $key ) {
+			unset( $GLOBALS[ $key ] );
+			if ( array_key_exists( $key, $this->loop_state ) ) {
+				$GLOBALS[ $key ] = $this->loop_state[ $key ];
+			}
+		}
+	}
+
+	/**
 	 * Both independently replaceable metadata parts.
 	 *
 	 * @return array Template part slugs.
@@ -223,19 +273,15 @@ class Entry_Meta_Parent_Tests extends Integration_Test_Case {
 				'orderby'     => 'post__in',
 			)
 		);
-		try {
-			foreach ( $expected as list( $author_url, $parent_url, $text ) ) {
-				$this->assertTrue( $query->have_posts() );
-				$query->the_post();
-				$xpath = $this->xpath( $this->render_meta( $part ) );
-				$this->assertSame( 1, $xpath->query( '//div[@class="entry-meta"]' )->length );
-				$this->assertSame( 2, $xpath->query( '//a' )->length );
-				$this->assertSame( $author_url, $xpath->evaluate( 'string((//a)[1]/@href)' ) );
-				$this->assertSame( $parent_url, $xpath->evaluate( 'string((//a)[2]/@href)' ) );
-				$this->assertSame( $text, $xpath->evaluate( 'normalize-space(//div[@class="entry-meta"])' ) );
-			}
-		} finally {
-			wp_reset_postdata();
+		foreach ( $expected as list( $author_url, $parent_url, $text ) ) {
+			$this->assertTrue( $query->have_posts() );
+			$query->the_post();
+			$xpath = $this->xpath( $this->render_meta( $part ) );
+			$this->assertSame( 1, $xpath->query( '//div[@class="entry-meta"]' )->length );
+			$this->assertSame( 2, $xpath->query( '//a' )->length );
+			$this->assertSame( $author_url, $xpath->evaluate( 'string((//a)[1]/@href)' ) );
+			$this->assertSame( $parent_url, $xpath->evaluate( 'string((//a)[2]/@href)' ) );
+			$this->assertSame( $text, $xpath->evaluate( 'normalize-space(//div[@class="entry-meta"])' ) );
 		}
 	}
 
